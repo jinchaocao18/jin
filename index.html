@@ -1,0 +1,446 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="HYROX">
+<meta name="theme-color" content="#171717">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>HYROX Workout Library</title>
+<style>
+:root{
+  --ink:#171717;--muted:#656565;--paper:#f7f4ee;--panel:#fff;--line:#d9d2c4;
+  --red:#d64030;--teal:#0e7c7b;--gold:#d59b2d;--green:#357a38;--blue:#245f9e;--purple:#5b4b8a;
+  --sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:var(--paper);color:var(--ink);padding-bottom:calc(76px + var(--sab))}
+button,select,input,textarea{font:inherit;color:inherit}
+
+/* ---------- top bar ---------- */
+.topbar{position:sticky;top:0;z-index:20;background:linear-gradient(120deg,#151515,#284f58 70%,#8f342a);color:#fff;padding:calc(10px + var(--sat)) 14px 12px;box-shadow:0 6px 18px rgba(35,31,25,.18)}
+.topbar h1{margin:0 0 10px;font-size:20px;letter-spacing:.2px}
+.searchrow{display:flex;gap:8px}
+.search{flex:1;display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);border-radius:10px;padding:0 12px;min-height:46px}
+.search svg{flex:none;opacity:.8}
+.search input{flex:1;background:none;border:0;outline:0;color:#fff;font-size:16px;min-width:0}
+.search input::placeholder{color:rgba(255,255,255,.6)}
+.search .clear{display:none;border:0;background:rgba(255,255,255,.2);color:#fff;border-radius:50%;width:26px;height:26px;line-height:1;font-size:15px}
+.search.has-text .clear{display:block}
+.iconbtn{flex:none;min-width:46px;min-height:46px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.14);color:#fff;border-radius:10px;font-size:19px;font-weight:800;position:relative}
+.iconbtn.active{background:#fff;color:var(--ink)}
+.iconbtn .dot{position:absolute;top:7px;right:7px;width:8px;height:8px;border-radius:50%;background:var(--gold);display:none}
+.iconbtn.filtered .dot{display:block}
+
+/* ---------- filters ---------- */
+.filters{display:none;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.filters.open{display:grid}
+.control{display:grid;gap:3px}
+.control label{font-size:11px;font-weight:800;text-transform:uppercase;color:rgba(255,255,255,.72);letter-spacing:.4px}
+.control select{width:100%;min-height:44px;border:1px solid rgba(255,255,255,.25);border-radius:8px;background:rgba(255,255,255,.92);color:var(--ink);padding:0 10px;-webkit-appearance:none;appearance:none;font-size:15px}
+.filters .actions{grid-column:1/-1;display:flex;gap:8px}
+.filters .actions button{flex:1;min-height:44px;border:0;border-radius:8px;font-weight:800;font-size:15px}
+#pickBtn{background:var(--teal);color:#fff}
+#resetBtn{background:rgba(255,255,255,.9);color:var(--ink)}
+
+/* ---------- stats ---------- */
+.stats{display:flex;flex-wrap:wrap;gap:8px;padding:12px 14px 0;color:var(--muted);font-weight:700;font-size:13px}
+.pill{display:inline-flex;align-items:center;min-height:28px;padding:0 10px;border:1px solid var(--line);border-radius:999px;background:rgba(255,255,255,.72)}
+
+/* ---------- grid & cards ---------- */
+.grid{display:grid;grid-template-columns:1fr;gap:12px;padding:12px 14px;max-width:640px;margin:0 auto}
+@media(min-width:760px){.grid{max-width:1180px;grid-template-columns:repeat(2,1fr)}}
+@media(min-width:1080px){.grid{grid-template-columns:repeat(3,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;box-shadow:0 8px 22px rgba(35,31,25,.06);display:grid;gap:11px}
+.card.hidden{display:none}
+.card.highlight{outline:3px solid rgba(214,64,48,.28);border-color:rgba(214,64,48,.65)}
+.topline{display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--muted);font-size:12px;font-weight:900;text-transform:uppercase}
+.tag{color:#fff;border-radius:999px;padding:5px 9px;white-space:nowrap}
+.tag.engine{background:var(--teal)}.tag.strength{background:var(--red)}.tag.simulation{background:var(--blue)}.tag.skill{background:var(--green)}.tag.recovery{background:var(--gold);color:#241b0c}.tag.partner{background:var(--purple)}
+.namerow{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.card h2{margin:0;font-size:22px;line-height:1.1}
+.fav{flex:none;width:44px;height:44px;margin:-6px -6px 0 0;border:0;background:none;font-size:24px;color:#c9c2b4}
+.fav.on{color:var(--gold)}
+.meta{display:flex;flex-wrap:wrap;gap:6px}
+.mini{border-radius:999px;background:#f0ece3;padding:5px 9px;color:#45413a;font-size:12px;font-weight:800}
+.mini.done-count{background:#e2efe3;color:var(--green)}
+.section{border-top:1px solid var(--line);padding-top:10px}
+.section strong{display:block;margin-bottom:6px;font-size:12px;text-transform:uppercase;color:var(--muted)}
+.card ul,.card ol{margin:0;padding-left:20px}
+.card li{margin:4px 0;line-height:1.4;font-size:15px}
+
+/* tracker */
+.tracker{border-top:1px solid var(--line);padding-top:10px}
+.tracker-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.tracker-title{font-size:12px;text-transform:uppercase;color:var(--muted);font-weight:900}
+.track-count{color:var(--muted);font-size:12px;font-weight:800}
+.track-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:7px}
+.track-box{min-height:44px;border:1px solid var(--line);border-radius:8px;background:#fbfaf7;color:var(--muted);font-weight:900;font-size:15px}
+.track-box.done{background:var(--teal);border-color:var(--teal);color:#fff}
+.cardbtns{display:flex;gap:8px;margin-top:8px}
+.cardbtns button{flex:1;min-height:44px;border-radius:8px;font-weight:800;font-size:14px}
+.track-reset{border:1px solid var(--line);background:#fff;color:var(--muted)}
+.logbtn{border:0;background:var(--ink);color:#fff}
+
+.empty{display:none;border:1px dashed var(--line);border-radius:12px;padding:30px;margin:12px 14px;background:rgba(255,255,255,.58);color:var(--muted);font-weight:700;text-align:center}
+
+/* ---------- history view ---------- */
+.history{display:none;padding:14px;max-width:640px;margin:0 auto}
+.history h2{margin:4px 0 12px;font-size:22px}
+.hist-item{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:10px;display:grid;gap:5px}
+.hist-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.hist-name{font-weight:800;font-size:16px}
+.hist-date{color:var(--muted);font-size:13px;font-weight:700;white-space:nowrap}
+.hist-detail{color:#45413a;font-size:14px;line-height:1.4}
+.hist-del{justify-self:end;border:0;background:none;color:var(--red);font-weight:800;font-size:13px;padding:8px 0 0}
+.hist-empty{color:var(--muted);text-align:center;padding:40px 20px;font-weight:700}
+
+/* ---------- bottom nav ---------- */
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;background:rgba(255,255,255,.94);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-top:1px solid var(--line);padding-bottom:var(--sab)}
+.nav button{flex:1;min-height:58px;border:0;background:none;color:var(--muted);font-weight:800;font-size:12px;display:grid;justify-items:center;gap:3px;padding-top:8px}
+.nav button.active{color:var(--ink)}
+.nav svg{width:24px;height:24px}
+
+/* ---------- log sheet ---------- */
+.sheet-back{position:fixed;inset:0;background:rgba(20,18,14,.45);z-index:30;display:none}
+.sheet-back.open{display:block}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:31;background:var(--panel);border-radius:16px 16px 0 0;padding:18px 18px calc(18px + var(--sab));transform:translateY(105%);transition:transform .25s ease;box-shadow:0 -12px 40px rgba(35,31,25,.25)}
+.sheet.open{transform:translateY(0)}
+.sheet h3{margin:0 0 2px;font-size:19px}
+.sheet .sub{color:var(--muted);font-size:13px;font-weight:700;margin-bottom:14px}
+.sheet label{display:block;font-size:12px;font-weight:800;text-transform:uppercase;color:var(--muted);margin:12px 0 5px}
+.sheet input,.sheet textarea{width:100%;border:1px solid var(--line);border-radius:8px;background:#fbfaf7;padding:11px 12px;font-size:16px;outline-color:var(--teal)}
+.sheet textarea{resize:none;min-height:70px}
+.sheet .row{display:flex;gap:8px;margin-top:16px}
+.sheet .row button{flex:1;min-height:48px;border-radius:8px;border:0;font-weight:800;font-size:16px}
+#sheetSave{background:var(--teal);color:#fff}
+#sheetCancel{background:#f0ece3;color:var(--ink)}
+</style>
+</head>
+<body>
+
+<header class="topbar" id="topbar">
+  <h1>HYROX Workout Library</h1>
+  <div class="searchrow">
+    <div class="search" id="searchWrap">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
+      <input id="searchInput" type="search" placeholder="Search workouts or movements" autocomplete="off" autocorrect="off" autocapitalize="off">
+      <button class="clear" id="searchClear" aria-label="Clear search">&times;</button>
+    </div>
+    <button class="iconbtn" id="favFilterBtn" aria-label="Show favorites only">&#9733;</button>
+    <button class="iconbtn" id="filterToggle" aria-label="Filters"><span class="dot"></span>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 5h18M6 12h12M10 19h4"/></svg>
+    </button>
+  </div>
+  <div class="filters" id="filters">
+    <div class="control"><label for="focus">Focus</label><select id="focus"><option value="all">All</option><option value="engine">Engine</option><option value="strength">Strength</option><option value="simulation">Simulation</option><option value="skill">Skill</option><option value="recovery">Recovery</option><option value="partner">Partner</option></select></div>
+    <div class="control"><label for="duration">Duration</label><select id="duration"><option value="all">All</option><option value="short">25-40 min</option><option value="medium">40-60 min</option><option value="long">60-90 min</option></select></div>
+    <div class="control"><label for="intensity">Intensity</label><select id="intensity"><option value="all">All</option><option value="easy">Easy</option><option value="moderate">Moderate</option><option value="hard">Hard</option><option value="race">Race</option></select></div>
+    <div class="control"><label for="equipment">Equipment</label><select id="equipment"><option value="all">All</option><option value="full gym">Full gym</option><option value="basic gym">Basic gym</option><option value="minimal">Minimal</option><option value="no sled">No sled</option></select></div>
+    <div class="actions"><button id="pickBtn" type="button">Pick one for me</button><button id="resetBtn" type="button">Reset</button></div>
+  </div>
+</header>
+
+<div id="libraryView">
+  <div class="stats" aria-live="polite"><span class="pill" id="countPill"></span><span class="pill" id="donePill"></span></div>
+  <section class="grid" id="library" aria-label="Workout library"></section>
+  <div class="empty" id="emptyMsg">No workouts match. Try clearing search or filters.</div>
+</div>
+
+<div class="history" id="historyView">
+  <h2>Workout history</h2>
+  <div id="histList"></div>
+</div>
+
+<nav class="nav">
+  <button id="navLibrary" class="active" type="button">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg>
+    Library
+  </button>
+  <button id="navHistory" type="button">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>
+    History
+  </button>
+</nav>
+
+<div class="sheet-back" id="sheetBack"></div>
+<div class="sheet" id="sheet" role="dialog" aria-label="Log workout">
+  <h3 id="sheetTitle"></h3>
+  <div class="sub" id="sheetSub"></div>
+  <label for="sheetDate">Date</label>
+  <input id="sheetDate" type="date">
+  <label for="sheetTime">Time / result (optional)</label>
+  <input id="sheetTime" type="text" placeholder="e.g. 52:30, or splits" autocomplete="off">
+  <label for="sheetNotes">Notes (optional)</label>
+  <textarea id="sheetNotes" placeholder="Loads used, how it felt..."></textarea>
+  <div class="row"><button id="sheetCancel" type="button">Cancel</button><button id="sheetSave" type="button">Save to history</button></div>
+</div>
+
+<script src="workouts.js"></script>
+<script>
+(function(){
+'use strict';
+var $ = function(id){ return document.getElementById(id); };
+
+/* ---------- persistent state ---------- */
+var store = {
+  read: function(k, fallback){ try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : fallback; } catch(e){ return fallback; } },
+  write: function(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
+};
+var favs = store.read('hyrox.favs', []);          // [id]
+var trackers = store.read('hyrox.trackers', {});  // id -> [doneIndexes]
+var log = store.read('hyrox.log', []);            // [{id,name,date,time,notes,ts}]
+
+/* ---------- render library ---------- */
+var grid = $('library');
+var frag = document.createDocumentFragment();
+WORKOUTS.forEach(function(w){
+  var card = document.createElement('article');
+  card.className = 'card';
+  card.dataset.id = w.id;
+  var doneCount = log.filter(function(e){ return e.id === w.id; }).length;
+  card.innerHTML =
+    '<div class="topline"><span>' + esc(w.subtitle) + '</span><span class="tag ' + w.focus + '">' + w.focus + '</span></div>' +
+    '<div class="namerow"><h2>' + esc(w.name) + '</h2><button class="fav' + (favs.indexOf(w.id) > -1 ? ' on' : '') + '" type="button" aria-label="Favorite">&#9733;</button></div>' +
+    '<div class="meta"><span class="mini">' + esc(w.time) + '</span><span class="mini">' + esc(w.intensity) + '</span><span class="mini">' + esc(w.equipment) + '</span>' +
+      (doneCount ? '<span class="mini done-count">&#10003; ' + doneCount + 'x</span>' : '<span class="mini done-count" style="display:none"></span>') + '</div>' +
+    '<div class="section"><strong>Main</strong><ul>' + w.main.map(function(m){ return '<li>' + esc(m) + '</li>'; }).join('') + '</ul></div>' +
+    (w.finish.length ? '<div class="section"><strong>Load / Finish</strong><ol>' + w.finish.map(function(m){ return '<li>' + esc(m) + '</li>'; }).join('') + '</ol></div>' : '') +
+    '<div class="tracker"><div class="tracker-head"><span class="tracker-title">' + esc(w.trackerLabel) + ' Tracker</span><span class="track-count"></span></div>' +
+    '<div class="track-grid">' + boxesHTML(w) + '</div>' +
+    '<div class="cardbtns"><button class="track-reset" type="button">Reset</button><button class="logbtn" type="button">Log done</button></div></div>';
+  frag.appendChild(card);
+});
+grid.appendChild(frag);
+
+function boxesHTML(w){
+  var done = trackers[w.id] || [];
+  var out = '';
+  for (var i = 0; i < w.trackerTotal; i++) {
+    out += '<button class="track-box' + (done.indexOf(i) > -1 ? ' done' : '') + '" data-i="' + i + '" type="button" aria-label="' + esc(w.trackerLabel) + ' ' + (i+1) + '">' + (i+1) + '</button>';
+  }
+  return out;
+}
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+var byId = {};
+WORKOUTS.forEach(function(w){ byId[w.id] = w; });
+var cards = Array.prototype.slice.call(grid.children);
+cards.forEach(updateTrackCount);
+
+function updateTrackCount(card){
+  var w = byId[card.dataset.id];
+  var done = (trackers[w.id] || []).length;
+  card.querySelector('.track-count').textContent = done + '/' + w.trackerTotal + ' done';
+}
+
+/* ---------- search + filters ---------- */
+var searchInput = $('searchInput'), searchWrap = $('searchWrap');
+var selects = { focus: $('focus'), duration: $('duration'), intensity: $('intensity'), equipment: $('equipment') };
+var favOnly = false;
+var searchIndex = {};
+WORKOUTS.forEach(function(w){
+  searchIndex[w.id] = (w.name + ' ' + w.subtitle + ' ' + w.main.join(' ') + ' ' + w.finish.join(' ')).toLowerCase();
+});
+
+function applyFilters(){
+  var q = searchInput.value.trim().toLowerCase();
+  searchWrap.classList.toggle('has-text', q.length > 0);
+  var shown = 0;
+  cards.forEach(function(card){
+    var w = byId[card.dataset.id];
+    var ok =
+      (selects.focus.value === 'all' || w.focus === selects.focus.value) &&
+      (selects.duration.value === 'all' || w.duration === selects.duration.value) &&
+      (selects.intensity.value === 'all' || w.intensity === selects.intensity.value) &&
+      (selects.equipment.value === 'all' || w.equipment === selects.equipment.value) &&
+      (!favOnly || favs.indexOf(w.id) > -1) &&
+      (!q || searchIndex[w.id].indexOf(q) > -1);
+    card.classList.toggle('hidden', !ok);
+    card.classList.remove('highlight');
+    if (ok) shown++;
+  });
+  $('countPill').textContent = shown + ' of ' + WORKOUTS.length + ' sessions';
+  $('emptyMsg').style.display = shown ? 'none' : 'block';
+  var filtered = Object.keys(selects).some(function(k){ return selects[k].value !== 'all'; });
+  $('filterToggle').classList.toggle('filtered', filtered);
+  updateDonePill();
+}
+function updateDonePill(){
+  $('donePill').textContent = log.length + ' logged';
+}
+
+searchInput.addEventListener('input', applyFilters);
+$('searchClear').addEventListener('click', function(){ searchInput.value = ''; applyFilters(); searchInput.focus(); });
+Object.keys(selects).forEach(function(k){ selects[k].addEventListener('change', applyFilters); });
+$('filterToggle').addEventListener('click', function(){ $('filters').classList.toggle('open'); });
+$('favFilterBtn').addEventListener('click', function(){
+  favOnly = !favOnly;
+  $('favFilterBtn').classList.toggle('active', favOnly);
+  applyFilters();
+});
+$('resetBtn').addEventListener('click', function(){
+  Object.keys(selects).forEach(function(k){ selects[k].value = 'all'; });
+  searchInput.value = '';
+  favOnly = false;
+  $('favFilterBtn').classList.remove('active');
+  applyFilters();
+});
+$('pickBtn').addEventListener('click', function(){
+  var visible = cards.filter(function(c){ return !c.classList.contains('hidden'); });
+  if (!visible.length) return;
+  var pick = visible[Math.floor(Math.random() * visible.length)];
+  cards.forEach(function(c){ c.classList.remove('highlight'); });
+  pick.classList.add('highlight');
+  $('filters').classList.remove('open');
+  pick.scrollIntoView({ behavior: 'smooth', block: 'center' });
+});
+
+/* ---------- card interactions (delegated) ---------- */
+grid.addEventListener('click', function(e){
+  var card = e.target.closest('.card');
+  if (!card) return;
+  var w = byId[card.dataset.id];
+
+  if (e.target.closest('.fav')) {
+    var btn = e.target.closest('.fav');
+    var idx = favs.indexOf(w.id);
+    if (idx > -1) favs.splice(idx, 1); else favs.push(w.id);
+    btn.classList.toggle('on', idx === -1);
+    store.write('hyrox.favs', favs);
+    if (favOnly) applyFilters();
+    return;
+  }
+  if (e.target.closest('.track-box')) {
+    var box = e.target.closest('.track-box');
+    var i = parseInt(box.dataset.i, 10);
+    var arr = trackers[w.id] || (trackers[w.id] = []);
+    var pos = arr.indexOf(i);
+    if (pos > -1) arr.splice(pos, 1); else arr.push(i);
+    box.classList.toggle('done', pos === -1);
+    store.write('hyrox.trackers', trackers);
+    updateTrackCount(card);
+    return;
+  }
+  if (e.target.closest('.track-reset')) {
+    trackers[w.id] = [];
+    store.write('hyrox.trackers', trackers);
+    card.querySelectorAll('.track-box').forEach(function(b){ b.classList.remove('done'); });
+    updateTrackCount(card);
+    return;
+  }
+  if (e.target.closest('.logbtn')) {
+    openSheet(w);
+  }
+});
+
+/* ---------- log sheet ---------- */
+var sheetWorkout = null;
+function openSheet(w){
+  sheetWorkout = w;
+  $('sheetTitle').textContent = w.name;
+  $('sheetSub').textContent = w.time + ' · ' + w.focus;
+  $('sheetDate').value = new Date().toISOString().slice(0, 10);
+  $('sheetTime').value = '';
+  $('sheetNotes').value = '';
+  $('sheetBack').classList.add('open');
+  $('sheet').classList.add('open');
+}
+function closeSheet(){
+  $('sheetBack').classList.remove('open');
+  $('sheet').classList.remove('open');
+  sheetWorkout = null;
+}
+$('sheetCancel').addEventListener('click', closeSheet);
+$('sheetBack').addEventListener('click', closeSheet);
+$('sheetSave').addEventListener('click', function(){
+  if (!sheetWorkout) return;
+  log.unshift({
+    id: sheetWorkout.id,
+    name: sheetWorkout.name,
+    date: $('sheetDate').value || new Date().toISOString().slice(0, 10),
+    time: $('sheetTime').value.trim(),
+    notes: $('sheetNotes').value.trim(),
+    ts: Date.now()
+  });
+  store.write('hyrox.log', log);
+  // refresh done-count chip on the card
+  var card = cards.filter(function(c){ return c.dataset.id === sheetWorkout.id; })[0];
+  if (card) {
+    var chip = card.querySelector('.done-count');
+    var n = log.filter(function(e){ return e.id === sheetWorkout.id; }).length;
+    chip.innerHTML = '&#10003; ' + n + 'x';
+    chip.style.display = '';
+  }
+  updateDonePill();
+  closeSheet();
+  renderHistory();
+});
+
+/* ---------- history view ---------- */
+function fmtDate(d){
+  var p = d.split('-');
+  if (p.length !== 3) return d;
+  var months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  return months[parseInt(p[1],10)-1] + ' ' + parseInt(p[2],10) + ', ' + p[0];
+}
+function renderHistory(){
+  var el = $('histList');
+  if (!log.length) {
+    el.innerHTML = '<div class="hist-empty">Nothing logged yet.<br>Finish a workout and tap "Log done".</div>';
+    return;
+  }
+  el.innerHTML = log.map(function(e, i){
+    return '<div class="hist-item">' +
+      '<div class="hist-top"><span class="hist-name">' + esc(e.name) + '</span><span class="hist-date">' + esc(fmtDate(e.date)) + '</span></div>' +
+      (e.time ? '<div class="hist-detail"><b>Result:</b> ' + esc(e.time) + '</div>' : '') +
+      (e.notes ? '<div class="hist-detail">' + esc(e.notes) + '</div>' : '') +
+      '<button class="hist-del" data-i="' + i + '" type="button">Delete</button></div>';
+  }).join('');
+}
+$('histList').addEventListener('click', function(e){
+  var btn = e.target.closest('.hist-del');
+  if (!btn) return;
+  var entry = log[parseInt(btn.dataset.i, 10)];
+  log.splice(parseInt(btn.dataset.i, 10), 1);
+  store.write('hyrox.log', log);
+  renderHistory();
+  updateDonePill();
+  // refresh chip
+  var card = cards.filter(function(c){ return c.dataset.id === entry.id; })[0];
+  if (card) {
+    var chip = card.querySelector('.done-count');
+    var n = log.filter(function(x){ return x.id === entry.id; }).length;
+    if (n) { chip.innerHTML = '&#10003; ' + n + 'x'; chip.style.display = ''; }
+    else { chip.style.display = 'none'; }
+  }
+});
+
+/* ---------- bottom nav ---------- */
+function showView(v){
+  $('libraryView').style.display = v === 'library' ? '' : 'none';
+  $('topbar').style.display = v === 'library' ? '' : 'none';
+  $('historyView').style.display = v === 'history' ? 'block' : 'none';
+  $('navLibrary').classList.toggle('active', v === 'library');
+  $('navHistory').classList.toggle('active', v === 'history');
+  window.scrollTo(0, 0);
+}
+$('navLibrary').addEventListener('click', function(){ showView('library'); });
+$('navHistory').addEventListener('click', function(){ showView('history'); });
+
+/* ---------- init ---------- */
+applyFilters();
+renderHistory();
+
+/* ---------- service worker (only when hosted) ---------- */
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  navigator.serviceWorker.register('sw.js').catch(function(){});
+}
+})();
+</script>
+</body>
+</html>
